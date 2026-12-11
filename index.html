@@ -57,6 +57,13 @@
       text-align: center; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
     }
     .login-card h2 { margin-top: 0; color: var(--accent); font-size: 1.3rem; }
+    .login-subtitle { color:#64748b; font-size:13px; margin:8px 0 18px; }
+    .login-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:10px; }
+    .face-panel { display:none; margin:14px 0 8px; padding:12px; border:1px solid var(--border); border-radius:12px; background:#f8fafc; }
+    .face-panel video { width:100%; max-height:210px; object-fit:cover; border-radius:9px; background:#0f172a; transform:scaleX(-1); }
+    .face-status { font-size:12px; color:#475569; margin:8px 0; }
+    .btn-secondary { background:#e2e8f0; color:#0f172a; }
+    .security-note { font-size:10px; color:#64748b; line-height:1.45; margin-top:12px; }
 
     header {
       background: var(--primary); color: white; padding: 18px 24px; display: flex;
@@ -162,11 +169,23 @@
   <div id="loginOverlay">
     <div class="login-card">
       <h2 style="color: var(--accent);">M.A. HAQUE BUILDING CONSTRUCTION</h2>
-      <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">Enter credentials to access secure database</p>
-      <input type="text" id="loginUser" placeholder="Username (admin)" value="admin">
-      <input type="password" id="loginPass" placeholder="Password (1234)" value="1234">
-      <button class="btn-primary" style="width: 100%; margin-top: 10px;" onclick="handleLogin()">Secure Login</button>
-      <div style="margin-top: 15px; font-size: 11px; color: #94a3b8;">App Powered by USMAN QURESHI | 03463997211</div>
+      <p class="login-subtitle">ERP Admin Access</p>
+      <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
+      <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+      <div class="login-actions">
+        <button class="btn-primary" onclick="handleLogin()">Secure Login</button>
+        <button class="btn-secondary" onclick="startFaceCheck()">📷 Face Scan</button>
+      </div>
+      <div id="facePanel" class="face-panel">
+        <video id="faceVideo" autoplay muted playsinline></video>
+        <div id="faceStatus" class="face-status">Camera start ho raha hai…</div>
+        <div class="login-actions">
+          <button class="btn-success" onclick="confirmFaceCheck()">Face visible — Continue</button>
+          <button class="btn-secondary" onclick="stopFaceCheck()">Cancel</button>
+        </div>
+      </div>
+      <p class="security-note">Face Scan camera preview aur user confirmation hai; yeh aapki identity ko biometric tor par match nahi karta. Password phir bhi zaroori hai. Real Face ID / passkey verification ke liye HTTPS ke sath secure server aur WebAuthn setup darkar hai.</p>
+      <div style="margin-top: 15px; font-size: 11px; color: #94a3b8;">App Powered by USMAN QURESHI</div>
     </div>
   </div>
 
@@ -191,6 +210,11 @@
     <button class="tab-btn" onclick="switchTab('labor')">Labor Wages</button>
     <button class="tab-btn" onclick="switchTab('invoices')">Invoices & Bills</button>
     <button class="tab-btn" onclick="switchTab('reports')">Monthly Reports</button>
+    <button class="tab-btn" onclick="switchTab('suppliers')">Suppliers</button>
+    <button class="tab-btn" onclick="switchTab('expenses')">Other Expenses</button>
+    <button class="tab-btn" onclick="switchTab('stock')">Stock Control</button>
+    <button class="tab-btn" onclick="switchTab('receipts')">Client Receipts</button>
+    <button class="tab-btn" onclick="switchTab('ledger')">Full Ledger</button>
   </div>
 
   <div class="container">
@@ -515,7 +539,6 @@
             <option value="UNPAID">UNPAID</option>
           </select>
           <label>Invoice Date</label>
-          <date id="invDateInput"></date> <!-- handled below -->
           <input type="date" id="invDateInput" style="margin-top: 6px;">
           <button class="btn-success" style="width: 100%; margin-top: 10px;" onclick="generateInvoice()">Create & Preview Invoice</button>
         </div>
@@ -609,6 +632,48 @@
 
   </div>
 
+  <!-- Advanced ERP Modules -->
+  <section id="suppliers" class="page"><div class="grid">
+    <div class="card"><h3>Supplier Registry</h3>
+      <label>Supplier / Company Name</label><input id="supplierName" placeholder="Supplier name">
+      <label>Phone</label><input id="supplierPhone" placeholder="03xx-xxxxxxx">
+      <label>Address</label><input id="supplierAddress" placeholder="Supplier address">
+      <label>Opening Balance / Payable (PKR)</label><input id="supplierOpening" type="number" min="0" value="0">
+      <button class="btn-primary" onclick="addSupplier()">Save Supplier</button>
+    </div>
+    <div class="card"><h3>Supplier Directory</h3><div class="table-container"><table><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Opening Payable</th></tr></thead><tbody id="supplierTable"></tbody></table></div></div>
+  </div></section>
+  <section id="expenses" class="page"><div class="grid">
+    <div class="card"><h3>Record Other Project Expense</h3>
+      <label>Project</label><select id="expenseProject"></select>
+      <label>Expense Category</label><select id="expenseCategory"><option>Transport</option><option>Machinery Rental</option><option>Electricity / Utilities</option><option>Permit / Government Fee</option><option>Site Food</option><option>Repair & Maintenance</option><option>Other</option></select>
+      <label>Description / Payee</label><input id="expenseDescription" placeholder="Expense detail">
+      <label>Amount (PKR)</label><input id="expenseAmount" type="number" min="1">
+      <label>Payment Account</label><select id="expenseAccount"><option>Cash</option><option>Bank</option><option>EasyPaisa</option><option>JazzCash</option></select>
+      <label>Date</label><input id="expenseDate" type="date">
+      <button class="btn-primary" onclick="recordExpense()">Save Expense</button>
+    </div>
+    <div class="card"><h3>Expense History</h3><div class="table-container"><table><thead><tr><th>Date</th><th>Project</th><th>Category / Detail</th><th>Account</th><th>Amount</th></tr></thead><tbody id="expenseTable"></tbody></table></div></div>
+  </div></section>
+  <section id="stock" class="page"><div class="card"><h3>Material Stock Control</h3><p class="muted">Stock is calculated from recorded purchases minus recorded material issues. Purchases already entered in Materials are included.</p>
+    <div class="grid"><div><label>Project</label><select id="stockProject"></select></div><div><label>Material Item</label><select id="stockItem"></select></div><div><label>Quantity Issued / Used</label><input id="stockIssueQty" type="number" min="0.01" step="0.01"></div><div><label>Issue Date</label><input id="stockIssueDate" type="date"></div></div>
+    <label>Issue Note / Work Area</label><input id="stockIssueNote" placeholder="e.g. Ground floor slab">
+    <button class="btn-primary" onclick="issueStock()">Record Material Issue</button>
+    <h3 style="margin-top:24px">Current Stock by Project & Material</h3><div class="table-container"><table><thead><tr><th>Project</th><th>Material</th><th>Purchased</th><th>Issued</th><th>Available</th></tr></thead><tbody id="stockTable"></tbody></table></div>
+  </div></section>
+  <section id="receipts" class="page"><div class="grid">
+    <div class="card"><h3>Client Payment / Receipt</h3>
+      <label>Project</label><select id="receiptProject"></select><label>Client / Party</label><input id="receiptParty" placeholder="Client name">
+      <label>Receipt Amount (PKR)</label><input id="receiptAmount" type="number" min="1"><label>Deposit Account</label><select id="receiptAccount"><option>Cash</option><option>Bank</option><option>EasyPaisa</option><option>JazzCash</option></select>
+      <label>Receipt Date</label><input id="receiptDate" type="date"><label>Reference / Notes</label><input id="receiptNote" placeholder="Receipt number or details">
+      <button class="btn-success" onclick="recordReceipt()">Save Client Receipt</button>
+    </div><div class="card"><h3>Client Receipts</h3><div class="table-container"><table><thead><tr><th>Date</th><th>Project</th><th>Client</th><th>Account</th><th>Amount</th></tr></thead><tbody id="receiptTable"></tbody></table></div></div>
+  </div></section>
+  <section id="ledger" class="page"><div class="card"><h3>Complete Financial Ledger</h3>
+    <div class="grid"><div><label>Search ledger</label><input id="ledgerSearch" placeholder="Search project, party, type..." oninput="renderAdvancedTables()"></div><div><label>Transaction Type</label><select id="ledgerTypeFilter" onchange="renderAdvancedTables()"><option value="">All transactions</option><option value="CREDIT">Credits</option><option value="DEBIT">Debits</option></select></div></div>
+    <div class="table-container"><table><thead><tr><th>Date</th><th>Project</th><th>Party / Detail</th><th>Type</th><th>Account</th><th>Amount (PKR)</th></tr></thead><tbody id="fullLedgerTable"></tbody></table></div>
+  </div></section>
+
   <div class="app-footer">
     Application Powered by <strong>USMAN QURESHI</strong> | Phone: <strong>03463997211</strong>
   </div>
@@ -628,8 +693,9 @@
       labor: [],
       invoices: [],
       ledger: [],
-      customMaterials: []
+      customMaterials: [], suppliers: [], expenses: [], stockIssues: [], receipts: []
     };
+    appData.suppliers ||= []; appData.expenses ||= []; appData.stockIssues ||= []; appData.receipts ||= []; appData.customMaterials ||= []; appData.accounts ||= {Cash:0,Bank:0,EasyPaisa:0,JazzCash:0};
 
     function saveData() {
       localStorage.setItem('MA_HAQUE_CONSTRUCTION_V6', JSON.stringify(appData));
@@ -715,25 +781,84 @@
       if(document.getElementById('invDateInput')) document.getElementById('invDateInput').value = today;
     });
 
-    function handleLogin() {
-      const u = document.getElementById('loginUser').value.trim();
-      const p = document.getElementById('loginPass').value.trim();
-      if (u === 'admin' && p === '1234') {
-        document.getElementById('loginOverlay').style.display = 'none';
-      } else {
-        alert('Invalid Credentials! Use admin / 1234');
+    let faceStream = null;
+    let faceCheckPassed = false;
+    let failedLoginAttempts = 0;
+    let loginLockedUntil = 0;
+
+    async function startFaceCheck() {
+      const panel = document.getElementById('facePanel');
+      const status = document.getElementById('faceStatus');
+      panel.style.display = 'block';
+      faceCheckPassed = false;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          status.textContent = 'Is browser mein camera access available nahi. HTTPS website par latest browser use karein.';
+          return;
+        }
+        stopFaceCheck(false);
+        faceStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+        document.getElementById('faceVideo').srcObject = faceStream;
+        status.textContent = 'Camera active hai. Apna chehra frame ke darmiyan rakhein, phir Continue dabayein.';
+      } catch (err) {
+        status.textContent = 'Camera permission nahi mili ya camera busy hai. Browser settings mein camera allow karein.';
       }
     }
+
+    function stopFaceCheck(hide=true) {
+      if (faceStream) { faceStream.getTracks().forEach(track => track.stop()); faceStream = null; }
+      const video = document.getElementById('faceVideo');
+      if (video) video.srcObject = null;
+      if (hide) document.getElementById('facePanel').style.display = 'none';
+    }
+
+    function confirmFaceCheck() {
+      if (!faceStream || !faceStream.active) {
+        document.getElementById('faceStatus').textContent = 'Pehle camera scan start karein.';
+        return;
+      }
+      faceCheckPassed = true;
+      stopFaceCheck();
+      document.getElementById('faceStatus').textContent = 'Camera check complete. Ab password ke sath login karein.';
+      alert('Camera check complete. Identity verify nahi hui; password login ab bhi lazmi hai.');
+    }
+
+    function handleLogin() {
+      if (Date.now() < loginLockedUntil) {
+        const seconds = Math.ceil((loginLockedUntil - Date.now()) / 1000);
+        alert('Security lock active. ' + seconds + ' seconds baad dobara koshish karein.');
+        return;
+      }
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      if (u === 'admin' && p === '1234') {
+        failedLoginAttempts = 0;
+        stopFaceCheck();
+        document.getElementById('loginOverlay').style.display = 'none';
+      } else {
+        failedLoginAttempts++;
+        if (failedLoginAttempts >= 5) {
+          loginLockedUntil = Date.now() + 30000;
+          failedLoginAttempts = 0;
+          alert('5 ghalat attempts. Login 30 seconds ke liye lock kar diya gaya hai.');
+        } else {
+          alert('Username ya password ghalat hai. Remaining attempts: ' + (5 - failedLoginAttempts));
+        }
+      }
+    }
+
+    // Close the camera when the page is hidden or the user leaves it.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopFaceCheck(); });
 
     function switchTab(tabId) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      event.target.classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => { if (b.getAttribute('onclick')?.includes("'"+tabId+"'")) b.classList.add('active'); });
     }
 
     function restartApplication() {
-      if (confirm("🚨 Kya aap poori application ko RESTART aur TAMAM DATA DELETE karna chahte hain?")) {
+      if (confirm("🚨 Is action se is browser ka tamam ERP data delete ho jayega. Pehle backup lein. Kya aap waqai continue karna chahte hain?")) {
         localStorage.removeItem('MA_HAQUE_CONSTRUCTION_V6');
         location.reload();
       }
@@ -1082,7 +1207,7 @@
       const totalMatCost = appData.materials.reduce((sum, m) => sum + m.total, 0);
       document.getElementById('statMaterialCost').innerText = 'Rs. ' + totalMatCost.toLocaleString();
 
-      const projDropdowns = ['matProjSelect', 'laborProjSelect', 'invProjSelect'];
+      const projDropdowns = ['matProjSelect', 'laborProjSelect', 'invProjSelect', 'expenseProject', 'stockProject', 'receiptProject'];
       projDropdowns.forEach(id => {
         const el = document.getElementById(id);
         el.innerHTML = appData.projects.length > 0 ? appData.projects.map(p => `<option value="${p.id}">${p.name} (${p.loc})</option>`).join('') : '<option>Pehle Project Add Karein</option>';
@@ -1120,7 +1245,7 @@
         </tr>
       `).join('');
 
-      const matTbody =Manager = document.getElementById('materialHistoryTable');
+      const matTbody = document.getElementById('materialHistoryTable');
       matTbody.innerHTML = appData.materials.map(m => `
         <tr>
           <td>${m.date}</td>
@@ -1167,9 +1292,56 @@
     }
 
     function deleteProj(id) {
-      appData.projects = appData.projects.filter(p => p.id !== id);
-      saveData();
+      const linked = appData.materials.some(x=>String(x.projId)===String(id)) || appData.labor.some(x=>String(x.projId)===String(id)) || appData.expenses?.some(x=>String(x.projectId)===String(id)) || appData.receipts?.some(x=>String(x.projectId)===String(id));
+      if(linked){alert('Is project ke saath transactions linked hain. Data audit ke liye project delete nahi kiya ja sakta.');return;}
+      if(confirm('Is project ko remove karna hai?')){appData.projects=appData.projects.filter(p=>String(p.id)!==String(id));saveData();}
     }
+
+    // Advanced ERP extension (keeps legacy records compatible)
+    function money(v){ return 'Rs. ' + (Number(v)||0).toLocaleString('en-PK'); }
+    function safeText(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function addSupplier(){
+      const name=document.getElementById('supplierName').value.trim(); if(!name){alert('Supplier name zaroor likhein.');return;}
+      appData.suppliers.push({id:Date.now(),name,phone:document.getElementById('supplierPhone').value.trim(),address:document.getElementById('supplierAddress').value.trim(),opening:Number(document.getElementById('supplierOpening').value)||0});
+      ['supplierName','supplierPhone','supplierAddress'].forEach(id=>document.getElementById(id).value=''); document.getElementById('supplierOpening').value=0; saveData();
+    }
+    function recordExpense(){
+      const projectId=document.getElementById('expenseProject').value, amount=Number(document.getElementById('expenseAmount').value), account=document.getElementById('expenseAccount').value;
+      const description=document.getElementById('expenseDescription').value.trim(), category=document.getElementById('expenseCategory').value;
+      if(!projectId||!description||amount<=0){alert('Project, detail aur valid amount darj karein.');return;}
+      if((Number(appData.accounts[account])||0)<amount){alert('Selected account mein balance kam hai.');return;}
+      const date=document.getElementById('expenseDate').value||new Date().toISOString().slice(0,10); appData.accounts[account]-=amount;
+      appData.expenses.push({id:Date.now(),projectId,category,description,amount,account,date});
+      appData.ledger.push({date,project:getProjName(projectId),party:category+' - '+description,type:'DEBIT (Other Expense)',mode:account,amount}); saveData(); document.getElementById('expenseAmount').value='';document.getElementById('expenseDescription').value='';
+    }
+    function recordReceipt(){
+      const projectId=document.getElementById('receiptProject').value, party=document.getElementById('receiptParty').value.trim(), amount=Number(document.getElementById('receiptAmount').value), account=document.getElementById('receiptAccount').value;
+      if(!projectId||!party||amount<=0){alert('Project, client aur valid receipt amount darj karein.');return;}
+      const date=document.getElementById('receiptDate').value||new Date().toISOString().slice(0,10); appData.accounts[account]=(Number(appData.accounts[account])||0)+amount;
+      appData.receipts.push({id:Date.now(),projectId,party,amount,account,date,note:document.getElementById('receiptNote').value.trim()});
+      appData.ledger.push({date,project:getProjName(projectId),party:'Client Receipt: '+party,type:'CREDIT (Client Receipt)',mode:account,amount}); saveData();
+      ['receiptParty','receiptAmount','receiptNote'].forEach(id=>document.getElementById(id).value='');
+    }
+    function issueStock(){
+      const projectId=document.getElementById('stockProject').value,item=document.getElementById('stockItem').value,qty=Number(document.getElementById('stockIssueQty').value);
+      if(!projectId||!item||qty<=0){alert('Project, material aur quantity darj karein.');return;}
+      const purchased=appData.materials.filter(m=>String(m.projId)===String(projectId)&&m.item===item).reduce((a,m)=>a+(Number(m.qty)||0),0);
+      const issued=appData.stockIssues.filter(m=>String(m.projectId)===String(projectId)&&m.item===item).reduce((a,m)=>a+(Number(m.qty)||0),0);
+      if(qty>purchased-issued){alert('Available stock se zyada issue nahi kar sakte. Available: '+(purchased-issued));return;}
+      appData.stockIssues.push({id:Date.now(),projectId,item,qty,date:document.getElementById('stockIssueDate').value||new Date().toISOString().slice(0,10),note:document.getElementById('stockIssueNote').value.trim()});saveData();document.getElementById('stockIssueQty').value='';document.getElementById('stockIssueNote').value='';
+    }
+    function renderAdvancedTables(){
+      const st=document.getElementById('supplierTable'); if(st) st.innerHTML=appData.suppliers.map(x=>`<tr><td>${safeText(x.name)}</td><td>${safeText(x.phone)}</td><td>${safeText(x.address)}</td><td>${money(x.opening)}</td></tr>`).join('');
+      const et=document.getElementById('expenseTable'); if(et) et.innerHTML=appData.expenses.slice().reverse().map(x=>`<tr><td>${safeText(x.date)}</td><td>${safeText(getProjName(x.projectId))}</td><td>${safeText(x.category)} - ${safeText(x.description)}</td><td>${safeText(x.account)}</td><td>${money(x.amount)}</td></tr>`).join('');
+      const rt=document.getElementById('receiptTable'); if(rt) rt.innerHTML=appData.receipts.slice().reverse().map(x=>`<tr><td>${safeText(x.date)}</td><td>${safeText(getProjName(x.projectId))}</td><td>${safeText(x.party)}</td><td>${safeText(x.account)}</td><td>${money(x.amount)}</td></tr>`).join('');
+      const stock=document.getElementById('stockTable'); if(stock){const keys=new Set([...appData.materials.map(x=>String(x.projId)+'|'+x.item),...appData.stockIssues.map(x=>String(x.projectId)+'|'+x.item)]);stock.innerHTML=[...keys].map(k=>{const [pid,item]=k.split('|'),buy=appData.materials.filter(x=>String(x.projId)===pid&&x.item===item).reduce((a,x)=>a+(Number(x.qty)||0),0),used=appData.stockIssues.filter(x=>String(x.projectId)===pid&&x.item===item).reduce((a,x)=>a+(Number(x.qty)||0),0);return `<tr><td>${safeText(getProjName(pid))}</td><td>${safeText(item)}</td><td>${buy}</td><td>${used}</td><td><b>${buy-used}</b></td></tr>`}).join('');}
+      const lt=document.getElementById('fullLedgerTable'); if(lt){const q=(document.getElementById('ledgerSearch')?.value||'').toLowerCase(),f=document.getElementById('ledgerTypeFilter')?.value||'';lt.innerHTML=appData.ledger.slice().reverse().filter(x=>(!f||String(x.type).includes(f))&&[x.date,x.project,x.party,x.type,x.mode,x.amount].join(' ').toLowerCase().includes(q)).map(x=>`<tr><td>${safeText(x.date)}</td><td>${safeText(x.project)}</td><td>${safeText(x.party)}</td><td>${safeText(x.type)}</td><td>${safeText(x.mode)}</td><td>${money(x.amount)}</td></tr>`).join('');}
+      const items=[...new Set([...appData.materials.map(x=>x.item),...(appData.customMaterials||[])])];const sel=document.getElementById('stockItem');if(sel){const old=sel.value;sel.innerHTML=items.map(x=>`<option>${safeText(x)}</option>`).join('');if(items.includes(old))sel.value=old;}
+    }
+    // Render advanced tables after the legacy renderer has updated its sections.
+    const legacyRefreshUI=refreshUI;
+    refreshUI=function(){legacyRefreshUI();renderAdvancedTables();};
+    document.addEventListener('DOMContentLoaded',()=>{const d=new Date().toISOString().slice(0,10);['expenseDate','stockIssueDate','receiptDate'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=d;});});
 
     refreshUI();
   </script>
